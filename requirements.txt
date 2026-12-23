@@ -1,0 +1,9 @@
+streamlit>=1.28.0
+pandas>=2.0.0
+numpy>=1.24.0
+plotly>=5.15.0
+openpyxl>=3.1.0
+xlrd>=2.0.0
+requests>=2.31.0
+# Wind 数据接口（可选：本机安装 Wind 金融终端后通过 WindPy 取数）
+# WindPy

@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# install_deps.py 下载的临时 wheel
+.wheels/
+
+# Streamlit 本地 secrets（部署的 secrets 在云端配置，不入库）
+.streamlit/secrets.toml
+
+# 日志与临时文件
+*.log
+.DS_Store
+
+# 注：cache/*.csv 是需要提交的数据文件（应用从 GitHub raw 读取），勿排除。
