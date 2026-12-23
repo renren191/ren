@@ -343,7 +343,150 @@ def write_cache(wealth_df, curve_df):
     return w_path, c_path
 
 
+# ============================================================
+# R2026xx.xlsx 专用解析（用户指定的日常取数文件）
+#   - sheet1: 收益率曲线，带日期列（第3行起，倒序，第0列日期，1~6列收益率）
+#   - Sheet2: 财富指数，仅 6 列数值、无日期列（按交易日正序，缺值日跳过）
+#   - Sheet3: 代码清单/派生字段说明
+# 日期对齐：用原版模板数据的财富指数 6 列整行数值精确匹配锚定历史日期，
+#          尾部新增行按 sheet1 交易日历顺延；再统一截断到前一交易日。
+# ============================================================
+WEALTH_COLS = ['财富1年', '财富3年', '财富5年', '财富7年', '财富10年', '财富10年+']
+CURVE_COLS = ['收益率3Y', '收益率5Y', '收益率7Y', '收益率10Y', '国开7Y', '国开10Y']
+
+
+def is_r2026_format(path):
+    """判断是否为 R2026 专用格式：含 sheet1 + Sheet2，且 sheet1 首格为 'Wind'"""
+    try:
+        xl = pd.ExcelFile(path)
+        names = [str(s).lower() for s in xl.sheet_names]
+        if 'sheet1' not in names or 'sheet2' not in names:
+            return False
+        s1 = xl.parse('sheet1', header=None, nrows=1)
+        return str(s1.iloc[0, 0]).strip().upper() == 'WIND'
+    except Exception:
+        return False
+
+
+def parse_r2026(path, end_date=None, anchor_path=None, report=None):
+    """
+    解析 R2026xx.xlsx 专用格式，返回 (wealth_df, curve_df, report_lines)。
+    end_date 默认取前一交易日（wind_data.last_trading_day）。
+    """
+    import wind_data as wd
+    report = report if report is not None else []
+    if end_date is None:
+        end_date = wd.last_trading_day(w=None)
+    end_dt = pd.Timestamp(end_date)
+
+    # ---------- sheet1: 收益率曲线 ----------
+    s1 = pd.read_excel(path, sheet_name='sheet1', header=None)
+    c = s1.iloc[2:].copy()
+    c['日期'] = pd.to_datetime(c[0], errors='coerce')
+    curve = c[['日期'] + [1, 2, 3, 4, 5, 6]].copy()
+    curve.columns = ['日期'] + CURVE_COLS
+    for col in CURVE_COLS:
+        curve[col] = to_num(curve[col])
+    curve = curve.dropna(subset=['日期']).sort_values('日期').reset_index(drop=True)
+    curve = curve[curve['日期'] <= end_dt].dropna(subset=['收益率7Y', '国开7Y']).reset_index(drop=True)
+    curve['信用利差7Y'] = (curve['收益率7Y'] - curve['国开7Y']) * 100
+    curve['信用利差10Y'] = (curve['收益率10Y'] - curve['国开10Y']) * 100
+    curve = curve[['日期'] + CURVE_COLS + ['信用利差7Y', '信用利差10Y']]
+
+    # ---------- 交易日历（sheet1 全量日期，不受截断影响）----------
+    cal = pd.to_datetime(s1.iloc[2:, 0], errors='coerce').dropna().sort_values().reset_index(drop=True)
+    cal_pos = {d: i for i, d in enumerate(cal)}
+
+    # ---------- Sheet2: 财富指数（无日期，需对齐）----------
+    s2 = pd.read_excel(path, sheet_name='Sheet2', header=None)
+    w = s2.iloc[:, :6].copy()
+    w.columns = WEALTH_COLS
+    for col in WEALTH_COLS:
+        w[col] = to_num(w[col])
+    w = w.dropna(how='all').reset_index(drop=True)
+
+    # 锚点：原版模板数据的财富指数 6 列整行数值 -> 日期
+    if anchor_path is None:
+        anchor_path = os.path.join(RAW_DIR, '原版模板数据.xlsx')
+    anchor = pd.read_excel(anchor_path, sheet_name='财富指数—趋势', header=None)
+    anchor = anchor.iloc[2:].copy()
+    anchor['日期'] = pd.to_datetime(anchor[0], errors='coerce')
+    anchor_map = {}
+    for _, r in anchor.iterrows():
+        key = tuple(round(float(r[j]), 4) for j in range(1, 7))
+        anchor_map[key] = r['日期']
+
+    positions = []
+    unmatched = []
+    for i in range(len(w)):
+        key = tuple(round(float(w.iloc[i, j]), 4) for j in range(6))
+        d = anchor_map.get(key)
+        if d is not None and d in cal_pos:
+            positions.append(cal_pos[d])
+        else:
+            positions.append(None)
+            unmatched.append(i)
+    # 未匹配行必须全部在尾部，按交易日历顺延补日期
+    tail_start = len(w) - len(unmatched)
+    if unmatched and unmatched != list(range(tail_start, len(w))):
+        raise ValueError('Sheet2 财富指数中间存在无法匹配日期的行，'
+                         '请导出时保留日期列，或联系维护者更新锚点。')
+    last_pos = max(p for p in positions if p is not None)
+    for i in unmatched:
+        last_pos += 1
+        positions[i] = last_pos
+    if any(positions[i] >= positions[i + 1] for i in range(len(positions) - 1)):
+        raise ValueError('Sheet2 日期对齐校验失败（位置非严格递增）。')
+    w['日期'] = [cal[p] for p in positions]
+
+    w = w.sort_values('日期').reset_index(drop=True)
+    w = w[w['日期'] <= end_dt].dropna(subset=WEALTH_COLS, how='any').reset_index(drop=True)
+    w['短端平均'] = w[['财富1年', '财富3年', '财富5年']].mean(axis=1)
+    w['长端平均'] = w[['财富7年', '财富10年', '财富10年+']].mean(axis=1)
+    w = w[['日期'] + WEALTH_COLS + ['短端平均', '长端平均']]
+
+    report.append(f'  ✔ 专用格式 R2026: sheet1 收益率 + Sheet2 财富指数（按原版数值锚定日期 + 尾部交易日历顺延）')
+    report.append(f'  ✔ 截止日（前一交易日）: {end_dt:%Y-%m-%d}')
+    report.append(f'【结果】')
+    report.append(f'  财富指数表: {len(w)} 行, {w["日期"].min():%Y-%m-%d} ~ {w["日期"].max():%Y-%m-%d}')
+    report.append(f'  收益率曲线: {len(curve)} 行, {curve["日期"].min():%Y-%m-%d} ~ {curve["日期"].max():%Y-%m-%d}')
+    return w, curve, report
+
+
+def find_r2026_file(paths):
+    """在显式路径或项目根目录查找 R2026xx.xlsx（取修改时间最新的一个）"""
+    cands = []
+    for p in paths:
+        if os.path.isfile(p) and is_r2026_format(p):
+            cands.append(p)
+    if not cands:
+        cands = [os.path.join(BASE_DIR, f) for f in os.listdir(BASE_DIR)
+                 if f.lower().startswith('r20') and f.lower().endswith('.xlsx')
+                 and is_r2026_format(os.path.join(BASE_DIR, f))]
+    if cands:
+        return max(cands, key=os.path.getmtime)
+    return None
+
+
 def main():
+    r2026 = find_r2026_file(sys.argv[1:])
+    if r2026:
+        print('=== R2026 专用数据整理 ===')
+        print(f'数据源: {r2026}')
+        report = []
+        try:
+            wealth, curve, _ = parse_r2026(r2026, report=report)
+        except ValueError as e:
+            print('\n'.join(report))
+            print(f'\n❌ 解析失败: {e}')
+            sys.exit(1)
+        w_path, c_path = write_cache(wealth, curve)
+        print('\n'.join(report))
+        print(f'\n✅ 已写入缓存: {w_path}')
+        print(f'              {c_path}')
+        print('现在启动/刷新应用即可: streamlit run app.py （页面会自动读取缓存）')
+        return
+
     files = collect_files(sys.argv[1:])
     if not files:
         print(f'未找到数据文件。请把 Wind 导出的 Excel/CSV 放入 {RAW_DIR} 目录，')
