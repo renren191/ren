@@ -685,7 +685,7 @@ with tab_rules:
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("""
-        <div style="background:#fadbd8;border-radius:10px;padding:20px;border-left:5px solid #e74c3c;">
+        <div style="background:#fadbd8;border-radius:10px;padding:20px;border-left:5px solid #e74c3c;box-sizing:border-box;min-height:320px;">
             <h3 style="color:#e74c3c;">📕 买入信号</h3>
             <div style="font-size:14px;line-height:1.8;">
                 <p><b>触发条件：</b></p>
@@ -699,7 +699,7 @@ with tab_rules:
         """, unsafe_allow_html=True)
     with c2:
         st.markdown("""
-        <div style="background:#d5f5e3;border-radius:10px;padding:20px;border-left:5px solid #27ae60;">
+        <div style="background:#d5f5e3;border-radius:10px;padding:20px;border-left:5px solid #27ae60;box-sizing:border-box;min-height:320px;">
             <h3 style="color:#27ae60;">📗 卖出信号（满足任一）</h3>
             <div style="font-size:14px;line-height:1.8;">
                 <p><b>条件1：四象限转换</b></p>
