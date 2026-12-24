@@ -380,16 +380,16 @@ with tab_signal:
         if len(buy_pts) > 0:
             fig9.add_trace(go.Scatter(
                 x=buy_pts['日期str'], y=buy_pts['收益率7Y'], mode='markers+text',
-                marker=dict(size=14, color='#27ae60', symbol='triangle-up'),
+                marker=dict(size=14, color='#e74c3c', symbol='triangle-up'),
                 text=['买'] * len(buy_pts), textposition="top center",
-                textfont=dict(size=10, color='#27ae60'), name='买入'
+                textfont=dict(size=10, color='#e74c3c'), name='买入'
             ))
         if len(sell_pts) > 0:
             fig9.add_trace(go.Scatter(
                 x=sell_pts['日期str'], y=sell_pts['收益率7Y'], mode='markers+text',
-                marker=dict(size=14, color='#e74c3c', symbol='triangle-down'),
+                marker=dict(size=14, color='#27ae60', symbol='triangle-down'),
                 text=['卖'] * len(sell_pts), textposition="bottom center",
-                textfont=dict(size=10, color='#e74c3c'), name='卖出'
+                textfont=dict(size=10, color='#27ae60'), name='卖出'
             ))
         fig9.update_layout(title="7Y隐含AA+中票收益率与交易点位", xaxis_tickangle=-45,
                            height=340, margin=dict(l=40, r=20, t=40, b=60),
