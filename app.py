@@ -22,7 +22,7 @@ from strategy import StrategyCalculator, calc_modified_duration
 import wind_data
 
 st.set_page_config(
-    page_title="长信用策略可视化",
+    page_title="长信用择时",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
