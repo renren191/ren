@@ -182,7 +182,7 @@ s = stats
 st.markdown("---")
 cols = st.columns(6)
 metrics = [
-    ("最新信号", f"{'🟢' if s['最新信号'] == '持仓' else '🔴'} {s['最新信号']}"),
+    ("最新信号", f"{'🔴' if s['最新信号'] == '持仓' else '🟢'} {s['最新信号']}"),
     ("四象限", s['最新四象限']),
     ("趋势", s['最新趋势']),
     ("价格区间", s['最新价格区间']),
@@ -230,11 +230,11 @@ with tab_rrg:
         fig3.add_hline(y=0, line_dash="dash", line_color="#e74c3c", line_width=1.5)
         fig3.add_trace(go.Scatter(
             x=dates, y=np.where(xma_data > 0, xma_data, 0),
-            fill='tozeroy', fillcolor='rgba(46,204,113,0.2)', mode='none', name='上升趋势区'
+            fill='tozeroy', fillcolor='rgba(231,76,60,0.2)', mode='none', name='上升趋势区'
         ))
         fig3.add_trace(go.Scatter(
             x=dates, y=np.where(xma_data <= 0, xma_data, 0),
-            fill='tozeroy', fillcolor='rgba(231,76,60,0.2)', mode='none', name='下降趋势区'
+            fill='tozeroy', fillcolor='rgba(46,204,113,0.2)', mode='none', name='下降趋势区'
         ))
         fig3.update_layout(title=f"{xma_col}趋势判断（>0上升，≤0下降）", xaxis_tickangle=-45,
                            height=340, margin=dict(l=40, r=20, t=40, b=60),
@@ -254,7 +254,7 @@ with tab_rrg:
         st.plotly_chart(fig2, use_container_width=True, key="rrg_xy")
 
         valid = rrg_plot.dropna(subset=['X轴', 'Y轴']).copy()
-        quad_colors = {'领先': '#2ecc71', '减弱': '#f39c12', '改善': '#3498db', '滞后': '#e74c3c'}
+        quad_colors = {'领先': '#e74c3c', '减弱': '#f39c12', '改善': '#3498db', '滞后': '#27ae60'}
         fig4 = go.Figure()
         for q in ['领先', '减弱', '改善', '滞后']:
             qd = valid[valid['四象限'] == q]
@@ -311,9 +311,9 @@ with tab_price:
         pct_vals = price_plot['综合分位数'] * 100
         fig7.add_trace(go.Scatter(x=dates_p, y=pct_vals, mode='lines', name='综合分位数%',
                                    line=dict(width=1.5, color='#667eea')))
-        fig7.add_hline(y=cheap_threshold, line_dash="dash", line_color="#27ae60",
+        fig7.add_hline(y=cheap_threshold, line_dash="dash", line_color="#e74c3c",
                         annotation_text=f"便宜线({cheap_threshold}%)", annotation_position="right")
-        fig7.add_hline(y=expensive_threshold, line_dash="dash", line_color="#e74c3c",
+        fig7.add_hline(y=expensive_threshold, line_dash="dash", line_color="#27ae60",
                         annotation_text=f"贵线({expensive_threshold}%)", annotation_position="right")
         fig7.update_layout(title="综合估值分位数", xaxis_tickangle=-45, yaxis_range=[0, 100],
                            height=340, margin=dict(l=40, r=20, t=40, b=60),
@@ -348,11 +348,11 @@ with tab_signal:
         empty_mask = sig_plot['确认后持仓'] == '空仓'
         fig8.add_trace(go.Scatter(
             x=dates_s, y=hold_mask.astype(int),
-            fill='tozeroy', fillcolor='rgba(46,204,113,0.5)', mode='none', name='持仓'
+            fill='tozeroy', fillcolor='rgba(231,76,60,0.5)', mode='none', name='持仓'
         ))
         fig8.add_trace(go.Scatter(
             x=dates_s, y=empty_mask.astype(int),
-            fill='tozeroy', fillcolor='rgba(231,76,60,0.5)', mode='none', name='空仓'
+            fill='tozeroy', fillcolor='rgba(46,204,113,0.5)', mode='none', name='空仓'
         ))
         fig8.update_layout(title="持仓状态时间线", xaxis_tickangle=-45,
                            height=340, yaxis=dict(tickvals=[0, 1], ticktext=['空仓', '持仓']),
@@ -397,7 +397,7 @@ with tab_signal:
         st.plotly_chart(fig9, use_container_width=True, key="sig_trades")
 
         q_map = {'领先': 3, '改善': 2, '减弱': 1, '滞后': 0}
-        q_colors_map = {'领先': '#2ecc71', '改善': '#3498db', '减弱': '#f39c12', '滞后': '#e74c3c'}
+        q_colors_map = {'领先': '#e74c3c', '改善': '#3498db', '减弱': '#f39c12', '滞后': '#27ae60'}
         fig11 = go.Figure()
         for q, val in q_map.items():
             qd = sig_plot[sig_plot['四象限'] == q]
@@ -421,13 +421,13 @@ with tab_signal:
             fig11.add_trace(go.Scatter(
                 x=[sig_plot.iloc[i]['日期str'] for i in buy_trig],
                 y=[3.5] * len(buy_trig), mode='markers',
-                marker=dict(size=10, color='#27ae60', symbol='triangle-up'), name='买入触发'
+                marker=dict(size=10, color='#e74c3c', symbol='triangle-up'), name='买入触发'
             ))
         if sell_trig:
             fig11.add_trace(go.Scatter(
                 x=[sig_plot.iloc[i]['日期str'] for i in sell_trig],
                 y=[-0.5] * len(sell_trig), mode='markers',
-                marker=dict(size=10, color='#e74c3c', symbol='triangle-down'), name='卖出触发'
+                marker=dict(size=10, color='#27ae60', symbol='triangle-down'), name='卖出触发'
             ))
         fig11.update_layout(title="四象限时间分布", xaxis_tickangle=-45,
                            yaxis=dict(tickvals=[0, 1, 2, 3], ticktext=['滞后', '减弱', '改善', '领先'],
@@ -476,7 +476,7 @@ with tab_backtest:
         empty_cnt = len(sig_bt[sig_bt['确认后持仓'] == '空仓'])
         fig13 = go.Figure(data=[go.Pie(
             labels=['持仓', '空仓'], values=[hold_cnt, empty_cnt],
-            hole=0.4, marker_colors=['#2ecc71', '#e74c3c'],
+            hole=0.4, marker_colors=['#e74c3c', '#27ae60'],
             textinfo='label+value+percent'
         )])
         fig13.update_layout(title="持仓分布", height=380,
@@ -613,8 +613,8 @@ with tab_rules:
                     </ol>
                     <p><b>含义：</b></p>
                     <ul>
-                        <li>X轴 > 0：长端表现<strong style="color:#27ae60;">强于</strong>短端（相对强度为正）</li>
-                        <li>X轴 ≤ 0：长端表现<strong style="color:#e74c3c;">弱于</strong>短端（相对强度为负）</li>
+                        <li>X轴 > 0：长端表现<strong style="color:#e74c3c;">强于</strong>短端（相对强度为正）</li>
+                        <li>X轴 ≤ 0：长端表现<strong style="color:#27ae60;">弱于</strong>短端（相对强度为负）</li>
                     </ul>
                 </div>
             </div>
@@ -633,8 +633,8 @@ with tab_rules:
                     </ol>
                     <p><b>含义：</b></p>
                     <ul>
-                        <li>Y轴 > 0：相对强度在<strong style="color:#27ae60;">增加</strong>（动量向上）</li>
-                        <li>Y轴 ≤ 0：相对强度在<strong style="color:#e74c3c;">减弱</strong>（动量向下）</li>
+                        <li>Y轴 > 0：相对强度在<strong style="color:#e74c3c;">增加</strong>（动量向上）</li>
+                        <li>Y轴 ≤ 0：相对强度在<strong style="color:#27ae60;">减弱</strong>（动量向下）</li>
                     </ul>
                 </div>
             </div>
@@ -646,25 +646,25 @@ with tab_rules:
         st.markdown("""
         <div style="display:flex;flex-direction:column;align-items:center;margin:16px 0;">
             <div style="display:flex;width:100%;max-width:600px;margin-left:80px;">
-                <div style="flex:1;text-align:center;padding:6px;font-size:13px;font-weight:bold;color:#e74c3c;background:#ffebee;border-radius:6px 6px 0 0;margin-right:4px;">X轴 ≤ 0<br><small>相对强度为负</small></div>
-                <div style="flex:1;text-align:center;padding:6px;font-size:13px;font-weight:bold;color:#27ae60;background:#e8f5e9;border-radius:6px 6px 0 0;">X轴 > 0<br><small>相对强度为正</small></div>
+                <div style="flex:1;text-align:center;padding:6px;font-size:13px;font-weight:bold;color:#27ae60;background:#e8f5e9;border-radius:6px 6px 0 0;margin-right:4px;">X轴 ≤ 0<br><small>相对强度为负</small></div>
+                <div style="flex:1;text-align:center;padding:6px;font-size:13px;font-weight:bold;color:#e74c3c;background:#ffebee;border-radius:6px 6px 0 0;">X轴 > 0<br><small>相对强度为正</small></div>
             </div>
             <div style="display:flex;width:100%;max-width:600px;">
-                <div style="width:76px;display:flex;align-items:center;justify-content:center;padding:8px;background:#e8f5e9;font-weight:bold;font-size:12px;color:#2e7d32;border-radius:6px 0 0 0;margin-right:4px;">Y轴 > 0<br>动量向上</div>
+                <div style="width:76px;display:flex;align-items:center;justify-content:center;padding:8px;background:#ffebee;font-weight:bold;font-size:12px;color:#c62828;border-radius:6px 0 0 0;margin-right:4px;">Y轴 > 0<br>动量向上</div>
                 <div style="flex:1;padding:14px;background:#d6eaf8;text-align:center;border:2px solid #3498db;border-right:1px solid #3498db;border-bottom:1px solid #3498db;">
                     <div style="font-size:18px;font-weight:bold;color:#3498db;">🔵 改善</div>
                     <div style="font-size:12px;color:#333;margin-top:6px;">相对强度为负<br>但动量向上<br><b style="color:#3498db;">→ 关注区域</b></div>
                 </div>
-                <div style="flex:1;padding:14px;background:#d5f5e3;text-align:center;border:2px solid #27ae60;border-bottom:1px solid #27ae60;border-radius:0 6px 0 0;">
-                    <div style="font-size:18px;font-weight:bold;color:#27ae60;">🟢 领先</div>
-                    <div style="font-size:12px;color:#333;margin-top:6px;">相对强度为正<br>且动量向上<br><b style="color:#27ae60;">→ 最佳买入区域</b></div>
+                <div style="flex:1;padding:14px;background:#fadbd8;text-align:center;border:2px solid #e74c3c;border-bottom:1px solid #e74c3c;border-radius:0 6px 0 0;">
+                    <div style="font-size:18px;font-weight:bold;color:#e74c3c;">🔴 领先</div>
+                    <div style="font-size:12px;color:#333;margin-top:6px;">相对强度为正<br>且动量向上<br><b style="color:#e74c3c;">→ 最佳买入区域</b></div>
                 </div>
             </div>
             <div style="display:flex;width:100%;max-width:600px;">
-                <div style="width:76px;display:flex;align-items:center;justify-content:center;padding:8px;background:#ffebee;font-weight:bold;font-size:12px;color:#c62828;border-radius:0 0 0 6px;margin-right:4px;">Y轴 ≤ 0<br>动量向下</div>
-                <div style="flex:1;padding:14px;background:#fadbd8;text-align:center;border:2px solid #e74c3c;border-right:1px solid #e74c3c;border-top:1px solid #e74c3c;border-radius:0 0 0 6px;">
-                    <div style="font-size:18px;font-weight:bold;color:#e74c3c;">🔴 滞后</div>
-                    <div style="font-size:12px;color:#333;margin-top:6px;">相对强度为负<br>且动量向下<br><b style="color:#e74c3c;">→ 卖出/避险区域</b></div>
+                <div style="width:76px;display:flex;align-items:center;justify-content:center;padding:8px;background:#e8f5e9;font-weight:bold;font-size:12px;color:#2e7d32;border-radius:0 0 0 6px;margin-right:4px;">Y轴 ≤ 0<br>动量向下</div>
+                <div style="flex:1;padding:14px;background:#d5f5e3;text-align:center;border:2px solid #27ae60;border-right:1px solid #27ae60;border-top:1px solid #27ae60;border-radius:0 0 0 6px;">
+                    <div style="font-size:18px;font-weight:bold;color:#27ae60;">🟢 滞后</div>
+                    <div style="font-size:12px;color:#333;margin-top:6px;">相对强度为负<br>且动量向下<br><b style="color:#27ae60;">→ 卖出/避险区域</b></div>
                 </div>
                 <div style="flex:1;padding:14px;background:#fdebd0;text-align:center;border:2px solid #f39c12;border-top:1px solid #f39c12;">
                     <div style="font-size:18px;font-weight:bold;color:#f39c12;">🟡 减弱</div>
@@ -685,8 +685,8 @@ with tab_rules:
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("""
-        <div style="background:#d5f5e3;border-radius:10px;padding:20px;border-left:5px solid #27ae60;">
-            <h3 style="color:#27ae60;">📗 买入信号</h3>
+        <div style="background:#fadbd8;border-radius:10px;padding:20px;border-left:5px solid #e74c3c;">
+            <h3 style="color:#e74c3c;">📕 买入信号</h3>
             <div style="font-size:14px;line-height:1.8;">
                 <p><b>触发条件：</b></p>
                 <ul>
@@ -699,8 +699,8 @@ with tab_rules:
         """, unsafe_allow_html=True)
     with c2:
         st.markdown("""
-        <div style="background:#fadbd8;border-radius:10px;padding:20px;border-left:5px solid #e74c3c;">
-            <h3 style="color:#e74c3c;">📕 卖出信号（满足任一）</h3>
+        <div style="background:#d5f5e3;border-radius:10px;padding:20px;border-left:5px solid #27ae60;">
+            <h3 style="color:#27ae60;">📗 卖出信号（满足任一）</h3>
             <div style="font-size:14px;line-height:1.8;">
                 <p><b>条件1：四象限转换</b></p>
                 <ul>
@@ -717,7 +717,7 @@ with tab_rules:
 
     st.markdown("---")
 
-    sig_color = "#2ecc71" if latest['确认后持仓'] == '持仓' else "#fadbd8"
+    sig_color = "#e74c3c" if latest['确认后持仓'] == '持仓' else "#2ecc71"
     st.markdown(f"""
     <div style="padding:20px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);border-radius:10px;text-align:center;color:white;">
         <div style="font-size:13px;opacity:0.9;margin-bottom:8px;">当前状态</div>
