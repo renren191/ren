@@ -404,6 +404,11 @@ def parse_r2026(path, end_date=None, anchor_path=None, report=None):
     for col in WEALTH_COLS:
         w[col] = to_num(w[col])
     w = w.dropna(how='all').reset_index(drop=True)
+    # 相邻完全重复行去重（Wind 导出末行可能重复拖拽；同一财富指数值不会对应两个交易日）
+    dup_mask = w[WEALTH_COLS].round(4).eq(w[WEALTH_COLS].round(4).shift()).all(axis=1)
+    if dup_mask.any():
+        report.append(f'  ⚠️ Sheet2 发现 {int(dup_mask.sum())} 行相邻重复值（导出末行重复），已去重')
+        w = w[~dup_mask].reset_index(drop=True)
 
     # 锚点：原版模板数据的财富指数 6 列整行数值 -> 日期
     if anchor_path is None:
